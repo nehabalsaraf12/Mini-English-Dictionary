@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <!-- Font Awesome -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/5.15.4/css/all.min.css" />
+    <!-- Google Fonts -->
+    <link href="https://fonts.googleapis.com/css2?family=Poppins&display=swap" rel="stylesheet" />
+    <!-- Stylesheet -->
+    <link rel="stylesheet" href="style.css" />
+    <title>Dictionary</title>
+</head>
+
+<body>
+
+    <div class="container">
+        <h2>
+            <center>English Dictionary</center>
+        </h2>
+        <div class="search-box">
+            <input type="text" placeholder="Type the word here.." id="inp-word" />
+            <button id="search-btn">Search</button>
+            <button id="speak-btn">Speak</button> <!-- New button for speaking -->
+        </div>
+        <div class="result" id="result"></div>
+        <div class="translation" id="translation"></div>
+    </div>
+    <!-- Script -->
+    <script>
+        const url = "https://api.dictionaryapi.dev/api/v2/entries/en/";
+        const translationUrl = "https://api.mymemory.translated.net/get";
+        const result = document.getElementById("result");
+        const translationResult = document.getElementById("translation");
+        const btn = document.getElementById("search-btn");
+        const speakBtn = document.getElementById("speak-btn"); // New speak button
+
+        btn.addEventListener("click", () => {
+            let inpWord = document.getElementById("inp-word").value;
+            fetch(`${url}${inpWord}`)
+                .then((response) => response.json())
+                .then((data) => {
+                    result.innerHTML = `
+ <div class="word">
+ <h3>${inpWord}</h3>
+ 
+ </div>
+ <div class="details">
+ <p>${data[0].meanings[0].partOfSpeech}</p>
+ <p>/${data[0].phonetic}/</p>
+ </div>
+ <p class="word-meaning">
+ ${data[0].meanings[0].definitions[0].definition}
+ </p>
+ <p class="word-example">
+ ${data[0].meanings[0].definitions[0].example ||
+                        ""}
+ </p>
+ <br/>
+ <center>
+ <button onclick="translateToMarathi('${data[0].meanings[0].definitions[0].definition}')"> Translate to Marathi
+ </button> 
+&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;
+
+ <button onclick="translateToHindi('${data[0].meanings[0].definitions[0].definition
+                        }')">
+  Translate to Hindi
+ </button></center`;
+
+                })
+                .catch(() => {
+                    result.innerHTML = `<h3 class="error">Couldn't Find The Word</h3>`;
+                });
+        });
+
+        // New function to speak the definition
+        speakBtn.addEventListener("click", () => {
+            let textToSpeak = result.querySelector(".word-meaning").textContent;
+            speak(textToSpeak);
+        });
+
+        function speak(text) {
+            const utterance = new SpeechSynthesisUtterance(text);
+            speechSynthesis.speak(utterance);
+        }
+
+        function translateToMarathi(text) {
+            const translationParams = new URLSearchParams({
+                q: text,
+                langpair: "en|mr", // Translation from English to Marathi
+            });
+            fetch(`${translationUrl}?${translationParams}`)
+                .then((response) => response.json())
+                .then((translationData) => {
+
+                    const marathiTranslation =
+                        translationData.responseData.translatedText;
+                    translationResult.innerHTML = `
+ <p class="word-translation">
+ Marathi Translation: ${marathiTranslation}
+ </p>`;
+                })
+                .catch(() => {
+                    translationResult.innerHTML = `<h3 class="error">Translation Failed</h3>`;
+                });
+        }
+
+        function translateToHindi(text) {
+            const translationParams = new URLSearchParams({
+                q: text,
+                langpair: "en|hi", // Translation from English to Marathi
+            });
+            fetch(`${translationUrl}?${translationParams}`)
+                .then((response) => response.json())
+                .then((translationData) => {
+                    const hindiTranslation =
+                        translationData.responseData.translatedText;
+                    translationResult.innerHTML = `
+ <p class="word-translation">
+ Hindi Translation: ${hindiTranslation}
+ </p>`;
+                })
+                .catch(() => {
+                    translationResult.innerHTML = `<h3 class="error">Translation Failed</h3>`;
+                });
+        }
+    </script>
+</body>
+
+</html>
